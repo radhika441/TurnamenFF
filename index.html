@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turnamen FF Gratis</title>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background:#111;
+  color:white;
+  text-align:center;
+}
+.container{
+  max-width:500px;
+  margin:auto;
+  padding:20px;
+}
+input{
+  width:90%;
+  padding:10px;
+  margin:5px;
+  border-radius:5px;
+  border:none;
+}
+button{
+  padding:10px 15px;
+  border:none;
+  border-radius:5px;
+  background:#ff4444;
+  color:white;
+  cursor:pointer;
+}
+table{
+  width:100%;
+  margin-top:20px;
+  border-collapse:collapse;
+}
+td,th{
+  border:1px solid white;
+  padding:8px;
+}
+.hapusBtn{
+  background:red;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Pendaftaran Turnamen</h2>
+
+  <input type="text" id="nama" placeholder="Masukkan Nama">
+  <input type="number" id="idff" placeholder="Masukkan ID FF">
+  <br>
+  <button onclick="kirimData()">Daftar</button>
+
+  <p id="slotInfo">Slot tersisa: 8</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Nama</th>
+        <th>ID FF</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody id="daftarPeserta"></tbody>
+  </table>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyDHiETT8aRrLpdTMDBb70lzZ2igfM039Dw",
+  authDomain: "turnamen-ff-gratis.firebaseapp.com",
+  databaseURL: "https://turnamen-ff-gratis-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "turnamen-ff-gratis",
+  storageBucket: "turnamen-ff-gratis.firebasestorage.app",
+  messagingSenderId: "416151371261",
+  appId: "1:416151371261:web:64a8084e66edbf59b92d94"
+};
+
+firebase.initializeApp(firebaseConfig);
+var database = firebase.database();
+
+function kirimData(){
+  let nama = document.getElementById("nama").value.trim();
+  let idff = document.getElementById("idff").value.trim();
+
+  if(nama==="" || idff===""){
+    alert("Isi semua dulu!");
+    return;
+  }
+
+  database.ref("peserta").once("value", function(snapshot){
+    if(snapshot.numChildren() >= 8){
+      alert("Slot sudah penuh!");
+      return;
+    }
+
+    database.ref("peserta").push({
+      nama: nama,
+      idff: idff
+    });
+
+    document.getElementById("nama").value="";
+    document.getElementById("idff").value="";
+  });
+}
+
+database.ref("peserta").on("value", function(snapshot){
+  let list = document.getElementById("daftarPeserta");
+  list.innerHTML="";
+  let no = 1;
+
+  snapshot.forEach(function(child){
+    let data = child.val();
+    list.innerHTML += `
+      <tr>
+        <td>${no++}</td>
+        <td>${data.nama}</td>
+        <td>${data.idff}</td>
+        <td><button class="hapusBtn" onclick="hapusPeserta('${child.key}')">Hapus</button></td>
+      </tr>
+    `;
+  });
+
+  document.getElementById("slotInfo").innerText =
+    "Slot tersisa: " + (8 - snapshot.numChildren());
+});
+
+function hapusPeserta(key){
+  database.ref("peserta/"+key).remove();
+}
+</script>
+
+</body>
+  </html>
